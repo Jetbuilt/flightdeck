@@ -2,8 +2,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-eval "$(aws configure export-credentials --format env)"
-
 case "${1:-}" in
   init | fmt | validate | version | output)
     exec tofu -chdir=infra "$@"
