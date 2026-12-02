@@ -6,13 +6,24 @@ resource "aws_sesv2_email_identity" "id" {
   email_identity = local.mail_domain
 }
 
+resource "aws_sesv2_email_identity" "recipients" {
+  email_identity = "jetbuilt.com"
+}
+
+locals {
+  ses_dkim = merge(
+    { for i in range(3) : "id-${i}" => { token = aws_sesv2_email_identity.id.dkim_signing_attributes[0].tokens[i], suffix = ".id" } },
+    { for i in range(3) : "root-${i}" => { token = aws_sesv2_email_identity.recipients.dkim_signing_attributes[0].tokens[i], suffix = "" } },
+  )
+}
+
 resource "cloudflare_record" "ses_dkim" {
-  count   = 3
-  zone_id = data.cloudflare_zone.jetbuilt.id
-  name    = "${aws_sesv2_email_identity.id.dkim_signing_attributes[0].tokens[count.index]}._domainkey.id"
-  type    = "CNAME"
-  content = "${aws_sesv2_email_identity.id.dkim_signing_attributes[0].tokens[count.index]}.dkim.amazonses.com"
-  proxied = false
+  for_each = local.ses_dkim
+  zone_id  = data.cloudflare_zone.jetbuilt.id
+  name     = "${each.value.token}._domainkey${each.value.suffix}"
+  type     = "CNAME"
+  content  = "${each.value.token}.dkim.amazonses.com"
+  proxied  = false
 }
 
 resource "aws_iam_user" "authentik_smtp" {
@@ -29,7 +40,11 @@ resource "aws_iam_user_policy" "authentik_smtp" {
     Statement = [{
       Effect   = "Allow"
       Action   = "ses:SendRawEmail"
-      Resource = aws_sesv2_email_identity.id.arn
+      Resource = [aws_sesv2_email_identity.id.arn, aws_sesv2_email_identity.recipients.arn]
+      Condition = {
+        StringEquals              = { "ses:FromAddress" = "auth@${local.mail_domain}" }
+        "ForAllValues:StringLike" = { "ses:Recipients" = ["*@jetbuilt.com"] }
+      }
     }]
   })
 }
