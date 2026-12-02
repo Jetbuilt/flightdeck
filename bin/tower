@@ -4,7 +4,8 @@ set -euo pipefail
 project="${1:?usage: bin/tower <project> <docker compose args>}"
 shift
 cd "$(dirname "$0")/.."
+host="${FLIGHTDECK_HOST:-flightdeck}"
 
-ssh flightdeck "sudo install -d -o ubuntu -g ubuntu /opt/flightdeck/$project"
-rsync -a --delete "$project/" "flightdeck:/opt/flightdeck/$project/"
-exec ssh -t flightdeck flightdeck-compose "$project" "$@"
+ssh "$host" "sudo install -d -o ubuntu -g ubuntu /opt/flightdeck/$project"
+rsync -a --delete "$project/" "$host:/opt/flightdeck/$project/"
+exec ssh -t "$host" flightdeck-compose "$project" "$@"
