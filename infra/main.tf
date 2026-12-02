@@ -102,7 +102,7 @@ resource "aws_iam_instance_profile" "flightdeck" {
   role = aws_iam_role.flightdeck.name
 }
 
-resource "aws_instance" "flightdeck" {
+resource "aws_instance" "flightdeck_arm" {
   ami                    = data.aws_ami.ubuntu.id
   instance_type          = "t4g.large"
   key_name               = aws_key_pair.flightdeck.key_name
@@ -142,7 +142,7 @@ resource "aws_instance" "flightdeck" {
 
 resource "aws_eip" "flightdeck" {
   domain   = "vpc"
-  instance = aws_instance.flightdeck.id
+  instance = aws_instance.flightdeck_arm.id
 
   tags = { Name = "flightdeck" }
 }
@@ -160,4 +160,9 @@ resource "aws_iam_role_policy" "deny_parameter_store" {
       Resource = "*"
     }]
   })
+}
+
+moved {
+  from = aws_instance.flightdeck
+  to   = aws_instance.flightdeck_arm
 }

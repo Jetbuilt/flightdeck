@@ -60,7 +60,7 @@ resource "aws_ssm_association" "host_install" {
 
   targets {
     key    = "InstanceIds"
-    values = [aws_instance.flightdeck.id]
+    values = [aws_instance.flightdeck_arm.id]
   }
 
   parameters = {
