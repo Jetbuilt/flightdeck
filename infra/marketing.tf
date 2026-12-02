@@ -80,3 +80,17 @@ resource "aws_iam_instance_profile" "marketing" {
   name = "marketing"
   role = aws_iam_role.marketing.name
 }
+
+import {
+  to = aws_vpc_security_group_ingress_rule.marketing_db
+  id = "sgr-0a059e2de603ae4b3"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "marketing_db" {
+  security_group_id            = "sg-0f39896921dded259"
+  referenced_security_group_id = aws_security_group.marketing.id
+  from_port                    = 3306
+  to_port                      = 3306
+  ip_protocol                  = "tcp"
+  description                  = "WordPress on marketing host"
+}
