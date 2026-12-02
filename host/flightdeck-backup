@@ -13,7 +13,7 @@ running() {
   [[ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" == "true" ]]
 }
 
-for db in metabase authentik; do
+for db in metabase; do
   container="$db-db"
   running "$container" || continue
   docker exec "$container" sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' | upload "$db" dump || failed=1

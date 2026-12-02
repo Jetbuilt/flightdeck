@@ -1,0 +1,45 @@
+name: metabase
+
+services:
+  web:
+    build: .
+    image: flightdeck/metabase:latest
+    container_name: metabase-web
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:3000:3000
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_HOST: db
+      MB_DB_PORT: "5432"
+      MB_DB_DBNAME: metabase
+      MB_DB_USER: metabase
+      MB_DB_PASS: metabase
+      MB_ENCRYPTION_SECRET_KEY: ${MB_ENCRYPTION_SECRET_KEY:?}
+      MB_SITE_URL: https://data.jetbuilt.com
+      MB_ENABLE_PUBLIC_SHARING: "false"
+      MB_ENABLE_EMBEDDING_STATIC: "false"
+      MB_ENABLE_EMBEDDING_INTERACTIVE: "false"
+      MB_ENABLE_EMBEDDING_SDK: "false"
+      MB_ENABLE_EMBEDDING_SIMPLE: "false"
+      MB_SESSION_COOKIES: "true"
+      MAX_SESSION_AGE: "720"
+      MB_ANON_TRACKING_ENABLED: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18
+    container_name: metabase-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: metabase
+      POSTGRES_USER: metabase
+      POSTGRES_PASSWORD: metabase
+    volumes:
+      - /data/postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
+      interval: 10s
+      retries: 5

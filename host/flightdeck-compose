@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+project="${1:?usage: flightdeck-compose <project> <docker compose args>}"
+shift
+cd "/opt/flightdeck/$project"
+
+secret="$(aws secretsmanager get-secret-value --secret-id "flightdeck/$project" --query SecretString --output text)"
+while IFS='=' read -r key value; do
+  export "$key=$value"
+done < <(python3 -c 'import json,sys; [print(f"{k}={v}") for k,v in json.loads(sys.stdin.read()).items()]' <<<"$secret")
+
+exec docker compose "$@"

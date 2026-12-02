@@ -1,0 +1,31 @@
+name: authentik
+
+x-authentik: &authentik
+  image: ghcr.io/goauthentik/server:latest
+  restart: unless-stopped
+  shm_size: 512mb
+  environment:
+    AUTHENTIK_POSTGRESQL__HOST: authentik.ct0wx9fyp62t.us-east-1.rds.amazonaws.com
+    AUTHENTIK_POSTGRESQL__SSLMODE: require
+    AUTHENTIK_POSTGRESQL__NAME: authentik
+    AUTHENTIK_POSTGRESQL__USER: authentik
+    AUTHENTIK_POSTGRESQL__PASSWORD: ${PG_PASS:?}
+    AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?}
+  volumes:
+    - data:/data
+
+services:
+  server:
+    <<: *authentik
+    command: server
+    container_name: authentik-server
+    ports:
+      - 127.0.0.1:9000:9000
+
+  worker:
+    <<: *authentik
+    command: worker
+    container_name: authentik-worker
+
+volumes:
+  data:

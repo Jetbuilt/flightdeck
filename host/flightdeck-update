@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+failed=0
+for dir in /opt/flightdeck/*/; do
+  project="$(basename "$dir")"
+  {
+    flightdeck-compose "$project" pull --quiet &&
+      flightdeck-compose "$project" build --pull --quiet &&
+      flightdeck-compose "$project" up -d --remove-orphans
+  } || { echo "update failed: $project" >&2; failed=1; }
+done
+
+docker image prune -f >/dev/null
+exit "$failed"

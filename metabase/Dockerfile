@@ -1,4 +1,4 @@
-FROM metabase/metabase
+FROM metabase/metabase:latest
 
 RUN apk add --no-cache --upgrade ca-certificates && \
     AAA_CERTIFICATE_SERVICES=D7:A7:A0:FB:5D:7E:27:31:D7:71:E9:48:4E:BC:DE:F7:1D:5F:0C:3E:0A:29:48:78:2B:C8:3E:E0:EA:69:9E:F4 && \
