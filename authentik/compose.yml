@@ -19,6 +19,7 @@ x-authentik: &authentik
     AUTHENTIK_EMAIL__FROM: Jetbuilt <no-reply@id.jetbuilt.com>
   volumes:
     - data:/data
+    - ./blueprints:/blueprints/jetbuilt:ro
 
 services:
   server:

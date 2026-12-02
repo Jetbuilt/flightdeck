@@ -1,0 +1,165 @@
+version: 1
+metadata:
+  name: Jetbuilt
+entries:
+  - model: authentik_core.group
+    id: staff
+    identifiers:
+      name: Staff
+
+  - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
+    identifiers:
+      name: default-authentication-mfa-validation
+    attrs:
+      not_configured_action: configure
+      device_classes: [webauthn, totp, static]
+      configuration_stages:
+        - !Find [authentik_stages_authenticator_webauthn.authenticatorwebauthnstage, [name, default-authenticator-webauthn-setup]]
+        - !Find [authentik_stages_authenticator_totp.authenticatortotpstage, [name, default-authenticator-totp-setup]]
+
+  - model: authentik_flows.flow
+    id: invitation-flow
+    identifiers:
+      slug: jetbuilt-invitation
+    attrs:
+      name: Jetbuilt invitation
+      title: Welcome to Jetbuilt
+      designation: enrollment
+      authentication: require_unauthenticated
+
+  - model: authentik_stages_invitation.invitationstage
+    id: invitation
+    identifiers:
+      name: jetbuilt-invitation
+    attrs:
+      continue_flow_without_invitation: false
+
+  - model: authentik_stages_prompt.prompt
+    id: field-name
+    identifiers:
+      name: jetbuilt-invitation-name
+    attrs:
+      field_key: name
+      label: Name
+      type: text
+      required: true
+      order: 0
+
+  - model: authentik_stages_prompt.prompt
+    id: field-email
+    identifiers:
+      name: jetbuilt-invitation-email
+    attrs:
+      field_key: email
+      label: Email
+      type: email
+      required: true
+      order: 1
+
+  - model: authentik_stages_prompt.prompt
+    id: field-username
+    identifiers:
+      name: jetbuilt-invitation-username
+    attrs:
+      field_key: username
+      label: Username
+      type: username
+      required: true
+      order: 2
+
+  - model: authentik_stages_prompt.prompt
+    id: field-password
+    identifiers:
+      name: jetbuilt-invitation-password
+    attrs:
+      field_key: password
+      label: Password
+      type: password
+      required: true
+      order: 3
+
+  - model: authentik_stages_prompt.prompt
+    id: field-password-repeat
+    identifiers:
+      name: jetbuilt-invitation-password-repeat
+    attrs:
+      field_key: password_repeat
+      label: Password (again)
+      type: password
+      required: true
+      order: 4
+
+  - model: authentik_policies_password.passwordpolicy
+    id: password-policy
+    identifiers:
+      name: jetbuilt-password
+    attrs:
+      password_field: password
+      length_min: 12
+      check_static_rules: true
+      check_have_i_been_pwned: true
+      hibp_allowed_count: 0
+      check_zxcvbn: true
+      zxcvbn_score_threshold: 3
+      error_message: Choose a longer or less common password.
+
+  - model: authentik_stages_prompt.promptstage
+    id: details
+    identifiers:
+      name: jetbuilt-invitation-details
+    attrs:
+      fields:
+        - !KeyOf field-name
+        - !KeyOf field-email
+        - !KeyOf field-username
+        - !KeyOf field-password
+        - !KeyOf field-password-repeat
+      validation_policies:
+        - !KeyOf password-policy
+
+  - model: authentik_stages_user_write.userwritestage
+    id: write
+    identifiers:
+      name: jetbuilt-invitation-write
+    attrs:
+      user_creation_mode: always_create
+      user_type: internal
+      create_users_group: !KeyOf staff
+
+  - model: authentik_stages_user_login.userloginstage
+    id: login
+    identifiers:
+      name: jetbuilt-invitation-login
+
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf invitation-flow
+      stage: !KeyOf invitation
+      order: 0
+    attrs:
+      evaluate_on_plan: true
+      re_evaluate_policies: true
+
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf invitation-flow
+      stage: !KeyOf details
+      order: 10
+
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf invitation-flow
+      stage: !KeyOf write
+      order: 20
+
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf invitation-flow
+      stage: !Find [authentik_stages_authenticator_webauthn.authenticatorwebauthnstage, [name, default-authenticator-webauthn-setup]]
+      order: 30
+
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf invitation-flow
+      stage: !KeyOf login
+      order: 100
