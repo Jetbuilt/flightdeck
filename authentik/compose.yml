@@ -16,7 +16,7 @@ x-authentik: &authentik
     AUTHENTIK_EMAIL__USE_TLS: "true"
     AUTHENTIK_EMAIL__USERNAME: ${SMTP_USERNAME:?}
     AUTHENTIK_EMAIL__PASSWORD: ${SMTP_PASSWORD:?}
-    AUTHENTIK_EMAIL__FROM: Jetbuilt <auth@id.jetbuilt.com>
+    AUTHENTIK_EMAIL__FROM: Jetbuilt <no-reply@id.jetbuilt.com>
   volumes:
     - data:/data
 

@@ -42,7 +42,7 @@ resource "aws_iam_user_policy" "authentik_smtp" {
       Action   = "ses:SendRawEmail"
       Resource = [aws_sesv2_email_identity.id.arn, aws_sesv2_email_identity.recipients.arn]
       Condition = {
-        StringEquals              = { "ses:FromAddress" = "auth@${local.mail_domain}" }
+        StringEquals              = { "ses:FromAddress" = "no-reply@${local.mail_domain}" }
         "ForAllValues:StringLike" = { "ses:Recipients" = ["*@jetbuilt.com"] }
       }
     }]
