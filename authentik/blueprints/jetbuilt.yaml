@@ -2,6 +2,22 @@ version: 1
 metadata:
   name: Jetbuilt
 entries:
+  - model: authentik_brands.brand
+    identifiers:
+      domain: authentik-default
+    attrs:
+      branding_title: Jetbuilt
+      branding_logo: /static/dist/custom/logo.png
+      branding_favicon: /static/dist/custom/favicon.svg
+      branding_default_flow_background: /static/dist/custom/background.svg
+      branding_custom_css: |
+        :root {
+          --pf-global--primary-color--100: #1665DB;
+          --pf-global--primary-color--200: #0F4B8F;
+          --pf-global--link--Color: #1665DB;
+          --pf-global--link--Color--hover: #0F4B8F;
+        }
+
   - model: authentik_core.group
     id: staff
     identifiers:
@@ -52,7 +68,7 @@ entries:
     attrs:
       field_key: email
       label: Email
-      type: email
+      type: text_read_only
       required: true
       order: 1
 
@@ -63,7 +79,7 @@ entries:
     attrs:
       field_key: username
       label: Username
-      type: username
+      type: text_read_only
       required: true
       order: 2
 

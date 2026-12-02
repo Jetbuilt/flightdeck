@@ -20,6 +20,7 @@ x-authentik: &authentik
   volumes:
     - data:/data
     - ./blueprints:/blueprints/jetbuilt:ro
+    - ./branding:/web/dist/custom:ro
 
 services:
   server:
