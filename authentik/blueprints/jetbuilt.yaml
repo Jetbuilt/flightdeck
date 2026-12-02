@@ -7,16 +7,37 @@ entries:
       domain: authentik-default
     attrs:
       branding_title: Jetbuilt
-      branding_logo: /static/dist/custom/logo.png
-      branding_favicon: /static/dist/custom/favicon.svg
-      branding_default_flow_background: /static/dist/custom/background.svg
+      branding_logo: /static/dist/custom/logo-83fad9a1.png
+      branding_favicon: /static/dist/custom/favicon-54918bed.svg
+      branding_default_flow_background: /static/dist/custom/background-7c837efd.svg
       branding_custom_css: |
         :root {
-          --pf-global--primary-color--100: #1665DB;
-          --pf-global--primary-color--200: #0F4B8F;
-          --pf-global--link--Color: #1665DB;
-          --pf-global--link--Color--hover: #0F4B8F;
+          --pf-global--primary-color--100: #40A0FF;
+          --pf-global--primary-color--200: #1665DB;
+          --pf-global--link--Color: #40A0FF;
+          --pf-global--link--Color--hover: #1665DB;
+          --ak-global--BackgroundColorContrast--100: #707070;
+          --ak-global--BackgroundContrastFilter: none;
         }
+        .pf-c-login__main-header,
+        .pf-c-login__main-header * {
+          color: #3C3C3C !important;
+          text-shadow: none !important;
+        }
+        ak-locale-select {
+          display: none !important;
+        }
+        .pf-c-login__footer,
+        .pf-c-login__footer * {
+          color: #707070 !important;
+          text-shadow: none !important;
+        }
+
+  - model: authentik_flows.flow
+    identifiers:
+      slug: default-authentication-flow
+    attrs:
+      title: Sign in to Jetbuilt
 
   - model: authentik_core.group
     id: staff
@@ -39,7 +60,7 @@ entries:
       slug: jetbuilt-invitation
     attrs:
       name: Jetbuilt invitation
-      title: Welcome to Jetbuilt
+      title: Create your account
       designation: enrollment
       authentication: require_unauthenticated
 
