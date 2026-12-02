@@ -17,16 +17,6 @@ data "aws_subnets" "main_1a" {
 
 data "cloudflare_ip_ranges" "cloudflare" {}
 
-data "aws_ami" "ubuntu" {
-  most_recent = true
-  owners      = ["099720109477"]
-
-  filter {
-    name   = "name"
-    values = ["ubuntu/images/hvm-ssd-gp3/ubuntu-resolute-26.04-arm64-server-*"]
-  }
-}
-
 resource "aws_key_pair" "flightdeck" {
   key_name   = "flightdeck"
   public_key = var.ec2_public_key
@@ -102,44 +92,6 @@ resource "aws_iam_instance_profile" "flightdeck" {
   role = aws_iam_role.flightdeck.name
 }
 
-resource "aws_instance" "flightdeck_arm" {
-  ami                    = data.aws_ami.ubuntu.id
-  instance_type          = "t4g.large"
-  key_name               = aws_key_pair.flightdeck.key_name
-  subnet_id              = data.aws_subnets.main_1a.ids[0]
-  vpc_security_group_ids = [aws_security_group.flightdeck.id]
-  iam_instance_profile   = aws_iam_instance_profile.flightdeck.name
-
-  user_data = <<-EOF
-    #!/bin/bash
-    hostnamectl set-hostname flightdeck
-    fallocate -l 4G /swapfile
-    chmod 600 /swapfile
-    mkswap /swapfile
-    swapon /swapfile
-    echo '/swapfile none swap sw 0 0' >> /etc/fstab
-    echo 'vm.swappiness=10' > /etc/sysctl.d/99-swappiness.conf
-    sysctl -p /etc/sysctl.d/99-swappiness.conf
-  EOF
-
-  metadata_options {
-    http_endpoint               = "enabled"
-    http_put_response_hop_limit = 2
-    http_tokens                 = "required"
-  }
-
-  root_block_device {
-    volume_type = "gp3"
-    volume_size = 40
-  }
-
-  lifecycle {
-    ignore_changes = [ami, user_data]
-  }
-
-  tags = { Name = "flightdeck" }
-}
-
 resource "aws_eip" "flightdeck" {
   domain   = "vpc"
   instance = aws_instance.flightdeck.id
@@ -162,7 +114,7 @@ resource "aws_iam_role_policy" "deny_parameter_store" {
   })
 }
 
-data "aws_ami" "ubuntu_amd64" {
+data "aws_ami" "ubuntu" {
   most_recent = true
   owners      = ["099720109477"]
 
@@ -173,7 +125,7 @@ data "aws_ami" "ubuntu_amd64" {
 }
 
 resource "aws_instance" "flightdeck" {
-  ami                     = data.aws_ami.ubuntu_amd64.id
+  ami                     = data.aws_ami.ubuntu.id
   instance_type           = "t3a.large"
   key_name                = aws_key_pair.flightdeck.key_name
   subnet_id               = data.aws_subnets.main_1a.ids[0]
