@@ -94,3 +94,66 @@ resource "aws_vpc_security_group_ingress_rule" "marketing_db" {
   ip_protocol                  = "tcp"
   description                  = "WordPress on marketing host"
 }
+
+locals {
+  cloudflare_account_id    = data.cloudflare_zone.jetbuilt.account_id
+  cloudflare_github_idp_id = "a782ca20-9f86-4b94-81ad-4124cf5520b1"
+  wordpress_hosts          = ["jetbuilt.com", "www.jetbuilt.com"]
+}
+
+resource "cloudflare_zero_trust_access_policy" "wordpress_staff" {
+  account_id = local.cloudflare_account_id
+  name       = "WordPress admin staff"
+  decision   = "allow"
+
+  include {
+    github {
+      identity_provider_id = local.cloudflare_github_idp_id
+      name                 = "Jetbuilt"
+      teams                = ["Staff"]
+    }
+  }
+}
+
+resource "cloudflare_zero_trust_access_policy" "wordpress_public" {
+  account_id = local.cloudflare_account_id
+  name       = "WordPress front-end endpoints"
+  decision   = "bypass"
+
+  include {
+    everyone = true
+  }
+}
+
+resource "cloudflare_zero_trust_access_application" "wordpress_admin" {
+  account_id                = local.cloudflare_account_id
+  name                      = "WordPress admin"
+  domain                    = "jetbuilt.com/wp/wp-admin"
+  type                      = "self_hosted"
+  session_duration          = "24h"
+  allowed_idps              = [local.cloudflare_github_idp_id]
+  auto_redirect_to_identity = true
+  policies                  = [cloudflare_zero_trust_access_policy.wordpress_staff.id]
+
+  dynamic "destinations" {
+    for_each = setproduct(local.wordpress_hosts, ["wp/wp-admin", "wp/wp-login.php"])
+    content {
+      uri = "${destinations.value[0]}/${destinations.value[1]}"
+    }
+  }
+}
+
+resource "cloudflare_zero_trust_access_application" "wordpress_public" {
+  account_id = local.cloudflare_account_id
+  name       = "WordPress front-end endpoints"
+  domain     = "jetbuilt.com/wp/wp-admin/admin-ajax.php"
+  type       = "self_hosted"
+  policies   = [cloudflare_zero_trust_access_policy.wordpress_public.id]
+
+  dynamic "destinations" {
+    for_each = setproduct(local.wordpress_hosts, ["wp/wp-admin/admin-ajax.php", "wp/wp-admin/admin-post.php"])
+    content {
+      uri = "${destinations.value[0]}/${destinations.value[1]}"
+    }
+  }
+}
