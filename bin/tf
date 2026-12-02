@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+eval "$(aws configure export-credentials --format env)"
+
+case "${1:-}" in
+  init | fmt | validate | version | output)
+    exec tofu -chdir=infra "$@"
+    ;;
+esac
+
+[[ -f infra/.terraform/terraform.tfstate ]] || tofu -chdir=infra init -input=false >&2
+exec op run --env-file=infra/.op-env -- tofu -chdir=infra "$@"
