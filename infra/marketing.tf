@@ -28,3 +28,55 @@ resource "aws_security_group" "marketing" {
 
   tags = { Name = "marketing-web" }
 }
+
+resource "aws_iam_role" "marketing" {
+  name = "marketing"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Action    = "sts:AssumeRole"
+      Effect    = "Allow"
+      Principal = { Service = "ec2.amazonaws.com" }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "marketing_ssm" {
+  role       = aws_iam_role.marketing.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+resource "aws_iam_role_policy" "marketing_uploads" {
+  name = "jetbuilt-marketing-bucket"
+  role = aws_iam_role.marketing.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:AbortMultipartUpload",
+          "s3:DeleteObject",
+          "s3:GetObject",
+          "s3:GetObjectAcl",
+          "s3:ListMultipartUploadParts",
+          "s3:PutObject",
+          "s3:PutObjectAcl",
+        ]
+        Resource = "arn:aws:s3:::jetbuilt-marketing/*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
+        Resource = "arn:aws:s3:::jetbuilt-marketing"
+      }
+    ]
+  })
+}
+
+resource "aws_iam_instance_profile" "marketing" {
+  name = "marketing"
+  role = aws_iam_role.marketing.name
+}
