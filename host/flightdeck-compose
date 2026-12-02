@@ -5,9 +5,13 @@ project="${1:?usage: flightdeck-compose <project> <docker compose args>}"
 shift
 cd "/opt/flightdeck/$project"
 
-secret="$(aws secretsmanager get-secret-value --secret-id "flightdeck/$project" --query SecretString --output text)"
-while IFS='=' read -r key value; do
-  export "$key=$value"
-done < <(python3 -c 'import json,sys; [print(f"{k}={v}") for k,v in json.loads(sys.stdin.read()).items()]' <<<"$secret")
+secrets="$(aws secretsmanager list-secrets --filters Key=name,Values="flightdeck/$project" --query 'SecretList[].Name' --output text)"
+for id in $secrets; do
+  [[ "$id" == "flightdeck/$project" || "$id" == "flightdeck/$project/"* ]] || continue
+  while IFS='=' read -r key value; do
+    export "$key=$value"
+  done < <(aws secretsmanager get-secret-value --secret-id "$id" --query SecretString --output text |
+    python3 -c 'import json,sys; [print(f"{k}={v}") for k,v in json.load(sys.stdin).items()]')
+done
 
 exec docker compose "$@"

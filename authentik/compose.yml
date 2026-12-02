@@ -11,6 +11,12 @@ x-authentik: &authentik
     AUTHENTIK_POSTGRESQL__USER: authentik
     AUTHENTIK_POSTGRESQL__PASSWORD: ${PG_PASS:?}
     AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?}
+    AUTHENTIK_EMAIL__HOST: email-smtp.us-east-1.amazonaws.com
+    AUTHENTIK_EMAIL__PORT: "587"
+    AUTHENTIK_EMAIL__USE_TLS: "true"
+    AUTHENTIK_EMAIL__USERNAME: ${SMTP_USERNAME:?}
+    AUTHENTIK_EMAIL__PASSWORD: ${SMTP_PASSWORD:?}
+    AUTHENTIK_EMAIL__FROM: Jetbuilt <auth@id.jetbuilt.com>
   volumes:
     - data:/data
 
