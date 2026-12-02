@@ -6,7 +6,7 @@ builder:
 
 servers:
   web:
-    - i-0df8f4697102d768c
+    - i-0847bfd66503856c9
 
 ssh:
   user: ubuntu
@@ -53,7 +53,7 @@ env:
 accessories:
   db:
     image: postgres:18
-    host: i-0df8f4697102d768c
+    host: i-0847bfd66503856c9
     env:
       clear:
         POSTGRES_DB: metabase
