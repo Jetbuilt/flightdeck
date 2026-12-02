@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+volume="${1:?usage: flightdeck-provision <ebs-volume-id>}"
+serial="${volume//-/}"
+
+dev=""
+for _ in $(seq 60); do
+  dev="$(lsblk -ndo PATH,SERIAL | awk -v s="$serial" '$2 == s { print $1 }')"
+  [[ -n "$dev" ]] && break
+  sleep 5
+done
+[[ -n "$dev" ]] || { echo "volume $volume is not attached" >&2; exit 1; }
+
+blkid "$dev" > /dev/null || mkfs.ext4 -q -L flightdeck-data "$dev"
+grep -q '^LABEL=flightdeck-data ' /etc/fstab || echo 'LABEL=flightdeck-data /data ext4 defaults,nofail 0 2' >> /etc/fstab
+install -d /data
+mountpoint -q /data || mount /data
+
+install -d /etc/docker
+[[ -f /etc/docker/daemon.json ]] || echo '{"data-root": "/data/docker"}' > /etc/docker/daemon.json
+command -v docker > /dev/null || curl -fsSL https://get.docker.com | sh
+usermod -aG docker ubuntu
+
+if ! command -v cloudflared > /dev/null; then
+  deb="$(mktemp --suffix .deb)"
+  curl -fsSL -o "$deb" "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-$(dpkg --print-architecture).deb"
+  dpkg -i "$deb"
+  rm -f "$deb"
+fi

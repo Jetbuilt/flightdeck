@@ -1,5 +1,5 @@
 output "instance_id" {
-  value = aws_instance.flightdeck_arm.id
+  value = aws_instance.flightdeck.id
 }
 
 output "elastic_ip" {
@@ -7,7 +7,7 @@ output "elastic_ip" {
 }
 
 output "private_ip" {
-  value = aws_instance.flightdeck_arm.private_ip
+  value = aws_instance.flightdeck.private_ip
 }
 
 output "role_arn" {

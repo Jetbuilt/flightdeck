@@ -1,7 +1,7 @@
 data "aws_caller_identity" "current" {}
 
 locals {
-  host_scripts = ["flightdeck-alert", "flightdeck-backup", "flightdeck-compose", "flightdeck-update"]
+  host_scripts = ["flightdeck-alert", "flightdeck-backup", "flightdeck-compose", "flightdeck-provision", "flightdeck-update"]
 
   units = {
     "flightdeck-backup.service" = ["[Unit]", "Description=Back up flightdeck databases to S3", "OnFailure=flightdeck-alert@%n.service", "[Service]", "Type=oneshot", "ExecStart=/usr/local/bin/flightdeck-backup ${aws_s3_bucket.backups.bucket}"]
@@ -21,6 +21,7 @@ locals {
     ]]),
     [for name, lines in local.units : "printf '%s\\n' ${join(" ", [for l in lines : "'${l}'"])} > /etc/systemd/system/${name}"],
     [
+      "/usr/local/bin/flightdeck-provision ${aws_ebs_volume.flightdeck_data.id}",
       "install -d -o ubuntu -g ubuntu /opt/flightdeck",
       "systemctl daemon-reload",
       "systemctl enable --now flightdeck-backup.timer flightdeck-update.timer",
@@ -60,8 +61,10 @@ resource "aws_ssm_association" "host_install" {
 
   targets {
     key    = "InstanceIds"
-    values = [aws_instance.flightdeck_arm.id]
+    values = [aws_instance.flightdeck.id]
   }
+
+  depends_on = [aws_volume_attachment.flightdeck_data]
 
   parameters = {
     commands = local.host_install

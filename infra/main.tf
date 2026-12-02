@@ -162,7 +162,67 @@ resource "aws_iam_role_policy" "deny_parameter_store" {
   })
 }
 
-moved {
-  from = aws_instance.flightdeck
-  to   = aws_instance.flightdeck_arm
+data "aws_ami" "ubuntu_amd64" {
+  most_recent = true
+  owners      = ["099720109477"]
+
+  filter {
+    name   = "name"
+    values = ["ubuntu/images/hvm-ssd-gp3/ubuntu-resolute-26.04-amd64-server-*"]
+  }
+}
+
+resource "aws_instance" "flightdeck" {
+  ami                     = data.aws_ami.ubuntu_amd64.id
+  instance_type           = "t3a.large"
+  key_name                = aws_key_pair.flightdeck.key_name
+  subnet_id               = data.aws_subnets.main_1a.ids[0]
+  vpc_security_group_ids  = [aws_security_group.flightdeck.id]
+  iam_instance_profile    = aws_iam_instance_profile.flightdeck.name
+  disable_api_termination = true
+
+  user_data = <<-EOF
+    #!/bin/bash
+    hostnamectl set-hostname flightdeck
+    fallocate -l 4G /swapfile
+    chmod 600 /swapfile
+    mkswap /swapfile
+    swapon /swapfile
+    echo '/swapfile none swap sw 0 0' >> /etc/fstab
+    echo 'vm.swappiness=10' > /etc/sysctl.d/99-swappiness.conf
+    sysctl -p /etc/sysctl.d/99-swappiness.conf
+  EOF
+
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_put_response_hop_limit = 2
+    http_tokens                 = "required"
+  }
+
+  root_block_device {
+    volume_type = "gp3"
+    volume_size = 30
+    encrypted   = true
+  }
+
+  lifecycle {
+    ignore_changes = [ami, user_data]
+  }
+
+  tags = { Name = "flightdeck" }
+}
+
+resource "aws_ebs_volume" "flightdeck_data" {
+  availability_zone = aws_instance.flightdeck.availability_zone
+  size              = 40
+  type              = "gp3"
+  encrypted         = true
+
+  tags = { Name = "flightdeck-data" }
+}
+
+resource "aws_volume_attachment" "flightdeck_data" {
+  device_name = "/dev/sdf"
+  volume_id   = aws_ebs_volume.flightdeck_data.id
+  instance_id = aws_instance.flightdeck.id
 }
