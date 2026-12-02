@@ -14,10 +14,7 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "flightdeck" {
   config {
     ingress_rule {
       hostname = "data.jetbuilt.com"
-      service  = "http://localhost:80"
-      origin_request {
-        origin_server_name = "data.jetbuilt.com"
-      }
+      service  = "http://localhost:3000"
     }
     ingress_rule {
       hostname = "id.jetbuilt.com"
