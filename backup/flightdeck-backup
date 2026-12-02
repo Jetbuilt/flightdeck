@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+bucket="$1"
+stamp="$(date -u +%Y-%m-%dT%H%M%SZ)"
+failed=0
+
+upload() {
+  aws s3 cp --only-show-errors --expected-size 10737418240 - "s3://$bucket/$1/$stamp.$2"
+}
+
+running() {
+  [[ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" == "true" ]]
+}
+
+for db in metabase authentik; do
+  container="$db-db"
+  running "$container" || continue
+  docker exec "$container" sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' | upload "$db" dump || failed=1
+done
+
+if running fleet-mysql; then
+  docker exec fleet-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --all-databases' | gzip | upload fleet sql.gz || failed=1
+fi
+
+exit "$failed"
