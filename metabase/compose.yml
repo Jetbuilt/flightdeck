@@ -4,6 +4,7 @@ services:
   web:
     build: .
     image: flightdeck/metabase:latest
+    pull_policy: build
     container_name: metabase-web
     restart: unless-stopped
     ports:

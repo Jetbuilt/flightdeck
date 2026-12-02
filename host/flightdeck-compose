@@ -3,15 +3,16 @@ set -euo pipefail
 
 project="${1:?usage: flightdeck-compose <project> <docker compose args>}"
 shift
+[[ "$project" =~ ^[a-z0-9-]+$ && -d "/opt/flightdeck/$project" ]] || { echo "unknown project: $project" >&2; exit 2; }
 cd "/opt/flightdeck/$project"
 
 secrets="$(aws secretsmanager list-secrets --filters Key=name,Values="flightdeck/$project" --query 'SecretList[].Name' --output text)"
 for id in $secrets; do
   [[ "$id" == "flightdeck/$project" || "$id" == "flightdeck/$project/"* ]] || continue
-  while IFS='=' read -r key value; do
+  json="$(aws secretsmanager get-secret-value --secret-id "$id" --query SecretString --output text)"
+  while IFS= read -r -d '' key && IFS= read -r -d '' value; do
     export "$key=$value"
-  done < <(aws secretsmanager get-secret-value --secret-id "$id" --query SecretString --output text |
-    python3 -c 'import json,sys; [print(f"{k}={v}") for k,v in json.load(sys.stdin).items()]')
+  done < <(python3 -c 'import json,sys; [sys.stdout.write(k+"\0"+v+"\0") for k,v in json.loads(sys.argv[1]).items()]' "$json")
 done
 
 exec docker compose "$@"

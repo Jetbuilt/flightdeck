@@ -3,24 +3,43 @@ set -euo pipefail
 
 bucket="$1"
 stamp="$(date -u +%Y-%m-%dT%H%M%SZ)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
 failed=0
-
-upload() {
-  aws s3 cp --only-show-errors --expected-size 10737418240 - "s3://$bucket/$1/$stamp.$2"
-}
 
 running() {
   [[ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" == "true" ]]
 }
 
-for db in metabase; do
-  container="$db-db"
-  running "$container" || continue
-  docker exec "$container" sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' | upload "$db" dump || failed=1
-done
+upload() {
+  aws s3 cp --only-show-errors "$1" "s3://$bucket/$2"
+}
 
-if running fleet-mysql; then
-  docker exec fleet-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --all-databases' | gzip | upload fleet sql.gz || failed=1
-fi
+backup_postgres() {
+  local name="$1" container="$2" file="$work/$1.dump"
+  running "$container" || { echo "$name: $container is not running" >&2; return 1; }
+  docker exec "$container" sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > "$file" &&
+    docker exec -i "$container" pg_restore --list < "$file" > /dev/null &&
+    upload "$file" "$name/$stamp.dump"
+}
+
+backup_mysql() {
+  local name="$1" container="$2" file="$work/$1.sql.gz"
+  running "$container" || { echo "$name: $container is not running" >&2; return 1; }
+  docker exec "$container" sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --all-databases' | gzip > "$file" &&
+    gzip -t "$file" &&
+    upload "$file" "$name/$stamp.sql.gz"
+}
+
+backup_volume() {
+  local name="$1" volume="$2" file="$work/$1.tar.gz"
+  docker volume inspect "$volume" > /dev/null 2>&1 || { echo "$name: volume $volume missing" >&2; return 1; }
+  tar -C "$(docker volume inspect -f '{{.Mountpoint}}' "$volume")" -czf "$file" . &&
+    upload "$file" "$name/$stamp.tar.gz"
+}
+
+backup_postgres metabase metabase-db || failed=1
+[[ ! -d /opt/flightdeck/authentik ]] || backup_volume authentik-data authentik_data || failed=1
+[[ ! -d /opt/flightdeck/fleet ]] || backup_mysql fleet fleet-mysql || failed=1
 
 exit "$failed"

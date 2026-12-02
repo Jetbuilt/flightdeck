@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+topic="$1"
+unit="$2"
+aws sns publish --topic-arn "$topic" --subject "flightdeck: $unit failed" \
+  --message "$(systemctl status --no-pager --lines 40 "$unit" 2>&1 || true)" > /dev/null

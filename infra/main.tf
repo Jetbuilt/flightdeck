@@ -81,11 +81,19 @@ resource "aws_iam_role_policy" "jetbot_staging" {
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Effect   = "Allow"
-      Action   = ["ec2:DescribeInstances", "ec2:DescribeTags", "ec2:StopInstances"]
-      Resource = "*"
-    }]
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["ec2:DescribeInstances", "ec2:DescribeTags"]
+        Resource = "*"
+      },
+      {
+        Effect    = "Allow"
+        Action    = "ec2:StopInstances"
+        Resource  = "*"
+        Condition = { StringEquals = { "ec2:ResourceTag/staging" = "true" } }
+      }
+    ]
   })
 }
 
@@ -137,4 +145,19 @@ resource "aws_eip" "flightdeck" {
   instance = aws_instance.flightdeck.id
 
   tags = { Name = "flightdeck" }
+}
+
+resource "aws_iam_role_policy" "deny_parameter_store" {
+  for_each = toset([aws_iam_role.flightdeck.name, aws_iam_role.marketing.name])
+  name     = "deny-parameter-store"
+  role     = each.value
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Deny"
+      Action   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath", "ssm:GetParameterHistory"]
+      Resource = "*"
+    }]
+  })
 }

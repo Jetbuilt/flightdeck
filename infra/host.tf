@@ -1,12 +1,13 @@
 data "aws_caller_identity" "current" {}
 
 locals {
-  host_scripts = ["flightdeck-backup", "flightdeck-compose", "flightdeck-update"]
+  host_scripts = ["flightdeck-alert", "flightdeck-backup", "flightdeck-compose", "flightdeck-update"]
 
   units = {
-    "flightdeck-backup.service" = ["[Unit]", "Description=Back up flightdeck databases to S3", "[Service]", "Type=oneshot", "ExecStart=/usr/local/bin/flightdeck-backup ${aws_s3_bucket.backups.bucket}"]
+    "flightdeck-backup.service" = ["[Unit]", "Description=Back up flightdeck databases to S3", "OnFailure=flightdeck-alert@%n.service", "[Service]", "Type=oneshot", "ExecStart=/usr/local/bin/flightdeck-backup ${aws_s3_bucket.backups.bucket}"]
     "flightdeck-backup.timer"   = ["[Unit]", "Description=Nightly flightdeck database backup", "[Timer]", "OnCalendar=*-*-* 09:00:00 UTC", "RandomizedDelaySec=15m", "Persistent=true", "[Install]", "WantedBy=timers.target"]
-    "flightdeck-update.service" = ["[Unit]", "Description=Pull and restart flightdeck compose projects", "After=flightdeck-backup.service", "[Service]", "Type=oneshot", "ExecStart=/usr/local/bin/flightdeck-update"]
+    "flightdeck-update.service" = ["[Unit]", "Description=Pull and restart flightdeck compose projects", "OnFailure=flightdeck-alert@%n.service", "[Service]", "Type=oneshot", "ExecCondition=/bin/sh -c \"test $$(systemctl show -P Result flightdeck-backup.service) = success\"", "ExecStart=/usr/local/bin/flightdeck-update"]
+    "flightdeck-alert@.service" = ["[Unit]", "Description=Alert on %i failure", "[Service]", "Type=oneshot", "ExecStart=/usr/local/bin/flightdeck-alert ${aws_sns_topic.alerts.arn} %i"]
     "flightdeck-update.timer"   = ["[Unit]", "Description=Nightly flightdeck image updates", "[Timer]", "OnCalendar=*-*-* 10:00:00 UTC", "Persistent=true", "[Install]", "WantedBy=timers.target"]
   }
 
