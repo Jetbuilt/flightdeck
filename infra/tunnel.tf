@@ -10,7 +10,7 @@ locals {
 
   hostname_tunnel = {
     data  = local.tunnel_id
-    id    = local.tunnel_id
+    id    = local.next_tunnel_id
     fleet = local.next_tunnel_id
   }
 }
