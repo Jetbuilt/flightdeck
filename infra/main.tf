@@ -142,7 +142,7 @@ resource "aws_instance" "flightdeck_arm" {
 
 resource "aws_eip" "flightdeck" {
   domain   = "vpc"
-  instance = aws_instance.flightdeck_arm.id
+  instance = aws_instance.flightdeck.id
 
   tags = { Name = "flightdeck" }
 }
