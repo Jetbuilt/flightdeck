@@ -32,16 +32,31 @@ locals {
   )
 }
 
-resource "cloudflare_zero_trust_access_policy" "fleet_staff" {
+resource "cloudflare_zero_trust_access_identity_provider" "authentik" {
   account_id = local.cloudflare_account_id
-  name       = "Fleet staff"
+  name       = "Authentik"
+  type       = "saml"
+
+  config {
+    issuer_url           = "https://id.jetbuilt.com/application/saml/cloudflare-access/metadata/"
+    sso_target_url       = "https://id.jetbuilt.com/application/saml/cloudflare-access/"
+    idp_public_cert      = file("${path.module}/authentik-saml.crt")
+    email_attribute_name = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"
+    attributes           = ["http://schemas.xmlsoap.org/claims/Group"]
+    sign_request         = false
+  }
+}
+
+resource "cloudflare_zero_trust_access_policy" "fleet_admins" {
+  account_id = local.cloudflare_account_id
+  name       = "Fleet admins"
   decision   = "allow"
 
   include {
-    github {
-      identity_provider_id = local.cloudflare_github_idp_id
-      name                 = "Jetbuilt"
-      teams                = ["Staff"]
+    saml {
+      identity_provider_id = cloudflare_zero_trust_access_identity_provider.authentik.id
+      attribute_name       = "http://schemas.xmlsoap.org/claims/Group"
+      attribute_value      = "Fleet Admins"
     }
   }
 }
@@ -62,9 +77,9 @@ resource "cloudflare_zero_trust_access_application" "fleet" {
   domain                    = local.fleet_host
   type                      = "self_hosted"
   session_duration          = "24h"
-  allowed_idps              = [local.cloudflare_github_idp_id]
+  allowed_idps              = [cloudflare_zero_trust_access_identity_provider.authentik.id]
   auto_redirect_to_identity = true
-  policies                  = [cloudflare_zero_trust_access_policy.fleet_staff.id]
+  policies                  = [cloudflare_zero_trust_access_policy.fleet_admins.id]
 }
 
 resource "cloudflare_zero_trust_access_application" "fleet_devices" {
