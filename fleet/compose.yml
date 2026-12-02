@@ -1,0 +1,48 @@
+name: fleet
+
+services:
+  server:
+    image: fleetdm/fleet:latest
+    container_name: fleet-server
+    restart: unless-stopped
+    command: sh -c "fleet prepare db --no-prompt && exec fleet serve"
+    ports:
+      - 127.0.0.1:8080:8080
+    environment:
+      FLEET_MYSQL_ADDRESS: mysql:3306
+      FLEET_MYSQL_DATABASE: fleet
+      FLEET_MYSQL_USERNAME: fleet
+      FLEET_MYSQL_PASSWORD: ${MYSQL_PASSWORD:?}
+      FLEET_REDIS_ADDRESS: redis:6379
+      FLEET_SERVER_TLS: "false"
+      FLEET_SERVER_PRIVATE_KEY: ${FLEET_SERVER_PRIVATE_KEY:?}
+      FLEET_LICENSE_KEY: ${FLEET_LICENSE_KEY:-}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  mysql:
+    image: mysql:8.4
+    container_name: fleet-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: fleet
+      MYSQL_USER: fleet
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?}
+    volumes:
+      - /data/fleet-mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      retries: 10
+
+  redis:
+    image: redis:8
+    container_name: fleet-redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s

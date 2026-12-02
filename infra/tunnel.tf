@@ -21,6 +21,10 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "flightdeck" {
       service  = "http://localhost:9000"
     }
     ingress_rule {
+      hostname = "fleet.jetbuilt.com"
+      service  = "http://localhost:8080"
+    }
+    ingress_rule {
       service = "http_status:404"
     }
   }
@@ -29,6 +33,14 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "flightdeck" {
 resource "cloudflare_record" "id" {
   zone_id = data.cloudflare_zone.jetbuilt.id
   name    = "id"
+  type    = "CNAME"
+  content = "${local.tunnel_id}.cfargotunnel.com"
+  proxied = true
+}
+
+resource "cloudflare_record" "fleet" {
+  zone_id = data.cloudflare_zone.jetbuilt.id
+  name    = "fleet"
   type    = "CNAME"
   content = "${local.tunnel_id}.cfargotunnel.com"
   proxied = true
