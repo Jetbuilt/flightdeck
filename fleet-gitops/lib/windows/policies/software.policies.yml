@@ -1,0 +1,36 @@
+- name: '[Install software] 1Password'
+  description: Policy triggers automatic install of 1Password on each host that's missing this software.
+  query: SELECT 1 FROM programs WHERE name = '1Password' AND publisher = 'Agilebits Inc.';
+  platform: windows
+  install_software:
+    fleet_maintained_app_slug: 1password/windows
+- name: '[Install software] Zoom'
+  description: Policy triggers automatic install of Zoom on each host that's missing this software.
+  query: SELECT 1 FROM programs WHERE name LIKE 'Zoom Workplace%' AND publisher = 'Zoom';
+  platform: windows
+  install_software:
+    fleet_maintained_app_slug: zoom/windows
+- name: '[Install software] Slack'
+  description: Policy triggers automatic install of Slack on each host that's missing this software.
+  query: SELECT 1 FROM programs WHERE name = 'Slack' AND publisher = 'Slack Technologies Inc.';
+  platform: windows
+  install_software:
+    fleet_maintained_app_slug: slack/windows
+- name: Windows - 1Password up to date
+  description: Outdated software might introduce security vulnerabilities or compatibility issues.
+  resolution: Install the latest version from self-service.
+  type: patch
+  fleet_maintained_app_slug: 1password/windows
+  platform: windows
+- name: Windows - Zoom up to date
+  description: Outdated software might introduce security vulnerabilities or compatibility issues.
+  resolution: Install the latest version from self-service.
+  type: patch
+  fleet_maintained_app_slug: zoom/windows
+  platform: windows
+- name: Windows - Slack up to date
+  description: Outdated software might introduce security vulnerabilities or compatibility issues.
+  resolution: Install the latest version from self-service.
+  type: patch
+  fleet_maintained_app_slug: slack/windows
+  platform: windows

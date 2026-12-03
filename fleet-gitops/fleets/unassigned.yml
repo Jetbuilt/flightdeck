@@ -1,0 +1,15 @@
+name: Unassigned
+policies:
+  - path: ../lib/windows/policies/software.policies.yml
+software:
+  fleet_maintained_apps:
+    - path: ../lib/windows/software/fleet-maintained-apps.yml
+controls:
+  windows_enabled_and_configured: true
+  enable_turn_on_windows_mdm_manually: false
+  windows_migration_enabled: false
+  windows_updates:
+    deadline_days: 5
+    grace_period_days: 2
+  windows_settings:
+    enable_disk_encryption: true

@@ -1,0 +1,15 @@
+- name: Apple Silicon macOS hosts
+  description: macOS hosts on Apple Silicon architecture
+  platform: darwin
+  query: SELECT 1 FROM os_version WHERE arch LIKE 'ARM%';
+- name: ARM-based Windows hosts
+  description: Windows hosts on ARM architecture
+  platform: windows
+  query: SELECT 1 FROM os_version WHERE arch LIKE 'ARM%';
+- name: Debian-based Linux hosts
+  description: Linux hosts running on Debian-based operating systems
+  query: SELECT 1 FROM os_version WHERE platform = 'debian' OR platform_like LIKE '%debian%' OR platform_like LIKE '%ubuntu%';
+- name: x86-based Windows hosts
+  description: Windows hosts on x86 architecture
+  platform: windows
+  query: SELECT * FROM os_version WHERE arch NOT LIKE 'ARM%';

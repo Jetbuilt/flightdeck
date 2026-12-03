@@ -1,0 +1,29 @@
+name: Workstations
+settings:
+  features:
+    enable_host_users: true
+    enable_software_inventory: true
+agent_options:
+  path: ../lib/agent-options.yml
+controls:
+  windows_updates:
+    deadline_days: 5
+    grace_period_days: 2
+  windows_settings:
+    enable_disk_encryption: true
+    require_bitlocker_pin: false
+    configuration_profiles:
+      - path: ../lib/windows/configuration-profiles/screen-lock-inactivity.xml
+        name: Screen lock after 10 minutes
+      - path: ../lib/windows/configuration-profiles/password-on-wake.xml
+        name: Require password on wake
+      - path: ../lib/windows/configuration-profiles/firewall-all-profiles.xml
+        name: Windows Firewall on for all profiles
+      - path: ../lib/windows/configuration-profiles/defender-real-time-protection.xml
+        name: Defender real-time protection on
+policies:
+  - path: ../lib/windows/policies/workstations.policies.yml
+  - path: ../lib/windows/policies/software.policies.yml
+software:
+  fleet_maintained_apps:
+    - path: ../lib/windows/software/fleet-maintained-apps.yml

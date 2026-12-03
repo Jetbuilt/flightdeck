@@ -1,0 +1,19 @@
+org_settings:
+  org_info:
+    org_name: Jetbuilt
+  server_settings:
+    server_url: https://fleet.jetbuilt.com
+  sso_settings:
+    enable_sso: true
+    idp_name: Jetbuilt
+    entity_id: https://fleet.jetbuilt.com
+    metadata_url: https://id.jetbuilt.com/api/v3/providers/saml/2/metadata/?download
+    enable_sso_idp_login: false
+    enable_jit_provisioning: false
+  features:
+    enable_host_users: true
+    enable_software_inventory: true
+agent_options:
+  path: ./lib/agent-options.yml
+labels:
+  - path: ./lib/labels.yml

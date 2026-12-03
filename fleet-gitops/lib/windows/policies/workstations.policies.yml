@@ -1,0 +1,59 @@
+- name: Windows - BitLocker enabled on system drive
+  description: Checks that BitLocker protection is on for the system drive.
+  resolution: Fleet enforces BitLocker for this fleet. Restart the computer, then select Refetch in Fleet Desktop. If it still fails, contact IT.
+  query: SELECT 1 FROM bitlocker_info WHERE drive_letter='C:' AND protection_status=1;
+  platform: windows
+  critical: false
+- name: Windows - Firewall enabled, domain profile
+  description: Checks that Windows Firewall is on for the domain network profile.
+  resolution: Fleet enforces the firewall via a configuration profile. Restart the computer, then select Refetch in Fleet Desktop. If it still fails, contact IT.
+  query: SELECT 1 FROM registry WHERE path = 'HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\DomainProfile\EnableFirewall' AND data = '1';
+  platform: windows
+  critical: false
+- name: Windows - Firewall enabled, private profile
+  description: Checks that Windows Firewall is on for the private network profile.
+  resolution: Fleet enforces the firewall via a configuration profile. Restart the computer, then select Refetch in Fleet Desktop. If it still fails, contact IT.
+  query: SELECT 1 FROM registry WHERE path = 'HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\StandardProfile\EnableFirewall' AND data = '1';
+  platform: windows
+  critical: false
+- name: Windows - Firewall enabled, public profile
+  description: Checks that Windows Firewall is on for the public network profile.
+  resolution: Fleet enforces the firewall via a configuration profile. Restart the computer, then select Refetch in Fleet Desktop. If it still fails, contact IT.
+  query: SELECT 1 FROM registry WHERE path = 'HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\PublicProfile\EnableFirewall' AND data = '1';
+  platform: windows
+  critical: false
+- name: Windows - Defender real-time protection allowed
+  description: Checks that the effective MDM policy allows Microsoft Defender real-time monitoring.
+  resolution: Fleet enforces this via a configuration profile. Restart the computer, then select Refetch in Fleet Desktop. If it still fails, contact IT.
+  query: SELECT 1 FROM mdm_bridge WHERE mdm_command_input = '<SyncBody><Get><CmdID>1</CmdID><Item><Target><LocURI>./Device/Vendor/MSFT/Policy/Result/Defender/AllowRealtimeMonitoring</LocURI></Target></Item></Get></SyncBody>' AND mdm_command_output = '1';
+  platform: windows
+  critical: false
+- name: Windows - Antivirus healthy
+  description: Checks that Windows Security Center reports antivirus as good with up-to-date signatures.
+  resolution: Open Windows Security and make sure Virus and threat protection is on and up to date.
+  query: SELECT 1 from windows_security_center wsc CROSS JOIN windows_security_products wsp WHERE antivirus = 'Good' AND type = 'Antivirus' AND signatures_up_to_date=1;
+  platform: windows
+  critical: false
+- name: Windows - Screen lock after 15 minutes or less
+  description: Checks that the interactive logon inactivity limit is set and is 15 minutes or less.
+  resolution: Fleet enforces a 10 minute limit via a configuration profile. Restart the computer, then select Refetch in Fleet Desktop. If it still fails, contact IT.
+  query: |-
+    SELECT 1 FROM registry
+    WHERE key = 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
+      AND name = 'InactivityTimeoutSecs'
+      AND CAST(data AS INTEGER) > 0
+      AND CAST(data AS INTEGER) <= 900;
+  platform: windows
+  critical: false
+- name: Windows - All available updates installed
+  description: Checks that Windows Update reports no pending updates.
+  resolution: Open Settings, Windows Update, install all available updates, and restart.
+  query: SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM windows_updates);
+  platform: windows
+  critical: false
+- name: Windows - Fleet agent (fleetd) running
+  description: Checks that the host reports through fleetd (Orbit), not a bare osquery install.
+  resolution: Reinstall the Fleet agent from IT.
+  query: SELECT 1 FROM orbit_info;
+  platform: windows
+  critical: false
