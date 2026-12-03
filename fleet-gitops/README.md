@@ -15,7 +15,7 @@ Enroll secrets are not in these files. Fleet's default GitOps exception for secr
 
 ## Run
 
-The API is behind Cloudflare Access, so reach Fleet through an SSH tunnel. Use the API token of the API-only "GitOps" user (global role GitOps).
+The API is behind Cloudflare Access, so reach Fleet through an SSH tunnel. Use the API token of the API-only "GitOps" user (global role GitOps), saved in 1Password as "Fleet GitOps API token".
 
 ```sh
 ssh -f -N -L 18080:127.0.0.1:8080 flightdeck
