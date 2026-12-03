@@ -1,0 +1,34 @@
+version: 1
+metadata:
+  name: Fleet SCIM
+entries:
+  - model: authentik_providers_scim.scimmapping
+    id: username-is-email
+    identifiers:
+      name: "Jetbuilt SCIM: userName is email"
+    attrs:
+      expression: |
+        return {"userName": request.user.email}
+
+  - model: authentik_providers_scim.scimprovider
+    id: provider
+    identifiers:
+      name: Fleet SCIM
+    attrs:
+      url: http://fleet-server:8080/api/v1/fleet/scim
+      token: !Env FLEET_SCIM_TOKEN
+      exclude_users_service_account: true
+      group_filters:
+        - !Find [authentik_core.group, [name, Staff]]
+      property_mappings:
+        - !Find [authentik_providers_scim.scimmapping, [managed, goauthentik.io/providers/scim/user]]
+        - !KeyOf username-is-email
+      property_mappings_group:
+        - !Find [authentik_providers_scim.scimmapping, [managed, goauthentik.io/providers/scim/group]]
+
+  - model: authentik_core.application
+    identifiers:
+      slug: fleet
+    attrs:
+      backchannel_providers:
+        - !KeyOf provider

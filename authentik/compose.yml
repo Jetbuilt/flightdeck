@@ -17,6 +17,7 @@ x-authentik: &authentik
     AUTHENTIK_EMAIL__USERNAME: ${SMTP_USERNAME:?}
     AUTHENTIK_EMAIL__PASSWORD: ${SMTP_PASSWORD:?}
     AUTHENTIK_EMAIL__FROM: Jetbuilt <no-reply@id.jetbuilt.com>
+    FLEET_SCIM_TOKEN: ${FLEET_SCIM_TOKEN:?}
   volumes:
     - data:/data
     - ./blueprints:/blueprints/jetbuilt:ro
@@ -34,6 +35,14 @@ services:
     <<: *authentik
     command: worker
     container_name: authentik-worker
+    networks:
+      - default
+      - fleet
 
 volumes:
   data:
+
+networks:
+  fleet:
+    name: fleet_default
+    external: true
