@@ -19,6 +19,9 @@ services:
       FLEET_LICENSE_KEY: ${FLEET_LICENSE_KEY:-}
       FLEET_MDM_WINDOWS_WSTEP_IDENTITY_CERT_BYTES: ${MDM_WINDOWS_WSTEP_CERT:?}
       FLEET_MDM_WINDOWS_WSTEP_IDENTITY_KEY_BYTES: ${MDM_WINDOWS_WSTEP_KEY:?}
+    volumes:
+      - /data/fleet-files/software-installers:/tmp/software-installers
+      - /data/fleet-files/software-title-icons:/tmp/software-title-icons
     depends_on:
       mysql:
         condition: service_healthy
