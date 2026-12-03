@@ -28,7 +28,7 @@ entries:
     attrs:
       name: Fleet
       provider: !KeyOf provider
-      meta_launch_url: https://id.jetbuilt.com/application/saml/fleet/init/
+      meta_launch_url: https://fleet.jetbuilt.com/
 
   - model: authentik_policies.policybinding
     identifiers:
