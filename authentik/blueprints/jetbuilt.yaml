@@ -34,10 +34,69 @@ entries:
         }
 
   - model: authentik_flows.flow
+    id: authentication-flow
     identifiers:
-      slug: default-authentication-flow
+      slug: jetbuilt-authentication
     attrs:
+      name: Jetbuilt authentication
       title: Sign in to Jetbuilt
+      designation: authentication
+      authentication: none
+      layout: stacked
+      policy_engine_mode: any
+      denied_action: message_continue
+
+  - model: authentik_flows.flowstagebinding
+    id: authentication-10
+    identifiers:
+      target: !KeyOf authentication-flow
+      order: 10
+    attrs:
+      stage: !Find [authentik_stages_identification.identificationstage, [name, default-authentication-identification]]
+      re_evaluate_policies: true
+
+  - model: authentik_flows.flowstagebinding
+    id: authentication-20
+    identifiers:
+      target: !KeyOf authentication-flow
+      order: 20
+    attrs:
+      stage: !Find [authentik_stages_password.passwordstage, [name, default-authentication-password]]
+      re_evaluate_policies: true
+
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf authentication-20
+      order: 10
+    attrs:
+      policy: !Find [authentik_policies_expression.expressionpolicy, [name, default-authentication-flow-password-stage]]
+      timeout: 30
+
+  - model: authentik_flows.flowstagebinding
+    id: authentication-30
+    identifiers:
+      target: !KeyOf authentication-flow
+      order: 30
+    attrs:
+      stage: !Find [authentik_stages_authenticator_validate.authenticatorvalidatestage, [name, default-authentication-mfa-validation]]
+      re_evaluate_policies: true
+
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf authentication-30
+      order: 10
+    attrs:
+      policy: !Find [authentik_policies_expression.expressionpolicy, [name, default-authentication-flow-authenticator-validate-stage]]
+      timeout: 30
+
+  - model: authentik_flows.flowstagebinding
+    id: authentication-100
+    identifiers:
+      target: !KeyOf authentication-flow
+      order: 100
+    attrs:
+      stage: !Find [authentik_stages_user_login.userloginstage, [name, default-authentication-login]]
+      re_evaluate_policies: true
 
   - model: authentik_core.group
     id: staff
@@ -200,3 +259,9 @@ entries:
       target: !KeyOf invitation-flow
       stage: !KeyOf login
       order: 100
+
+  - model: authentik_brands.brand
+    identifiers:
+      domain: authentik-default
+    attrs:
+      flow_authentication: !KeyOf authentication-flow
