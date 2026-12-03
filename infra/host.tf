@@ -1,14 +1,16 @@
 data "aws_caller_identity" "current" {}
 
 locals {
-  host_scripts = ["flightdeck-alert", "flightdeck-backup", "flightdeck-compose", "flightdeck-provision", "flightdeck-update"]
+  host_scripts = ["flightdeck-alert", "flightdeck-backup", "flightdeck-compose", "flightdeck-provision", "flightdeck-release-check", "flightdeck-update"]
 
   units = {
-    "flightdeck-backup.service" = ["[Unit]", "Description=Back up flightdeck databases to S3", "OnFailure=flightdeck-alert@%n.service", "[Service]", "Type=oneshot", "ExecStart=/usr/local/bin/flightdeck-backup ${aws_s3_bucket.backups.bucket}"]
-    "flightdeck-backup.timer"   = ["[Unit]", "Description=Nightly flightdeck database backup", "[Timer]", "OnCalendar=*-*-* 09:00:00 UTC", "RandomizedDelaySec=15m", "Persistent=true", "[Install]", "WantedBy=timers.target"]
-    "flightdeck-update.service" = ["[Unit]", "Description=Pull and restart flightdeck compose projects", "OnFailure=flightdeck-alert@%n.service", "[Service]", "Type=oneshot", "ExecCondition=/bin/sh -c \"test $$(systemctl show -P Result flightdeck-backup.service) = success\"", "ExecStart=/usr/local/bin/flightdeck-update"]
-    "flightdeck-alert@.service" = ["[Unit]", "Description=Alert on %i failure", "[Service]", "Type=oneshot", "ExecStart=/usr/local/bin/flightdeck-alert ${aws_sns_topic.alerts.arn} %i"]
-    "flightdeck-update.timer"   = ["[Unit]", "Description=Nightly flightdeck image updates", "[Timer]", "OnCalendar=*-*-* 10:00:00 UTC", "Persistent=true", "[Install]", "WantedBy=timers.target"]
+    "flightdeck-backup.service"        = ["[Unit]", "Description=Back up flightdeck databases to S3", "OnFailure=flightdeck-alert@%n.service", "[Service]", "Type=oneshot", "ExecStart=/usr/local/bin/flightdeck-backup ${aws_s3_bucket.backups.bucket}"]
+    "flightdeck-backup.timer"          = ["[Unit]", "Description=Nightly flightdeck database backup", "[Timer]", "OnCalendar=*-*-* 09:00:00 UTC", "RandomizedDelaySec=15m", "Persistent=true", "[Install]", "WantedBy=timers.target"]
+    "flightdeck-update.service"        = ["[Unit]", "Description=Pull and restart flightdeck compose projects", "OnFailure=flightdeck-alert@%n.service", "[Service]", "Type=oneshot", "ExecCondition=/bin/sh -c \"test $$(systemctl show -P Result flightdeck-backup.service) = success\"", "ExecStart=/usr/local/bin/flightdeck-update"]
+    "flightdeck-alert@.service"        = ["[Unit]", "Description=Alert on %i failure", "[Service]", "Type=oneshot", "ExecStart=/usr/local/bin/flightdeck-alert ${aws_sns_topic.alerts.arn} %i"]
+    "flightdeck-release-check.service" = ["[Unit]", "Description=Check for a new Authentik feature release", "OnFailure=flightdeck-alert@%n.service", "[Service]", "Type=oneshot", "ExecStart=/usr/local/bin/flightdeck-release-check ${aws_sns_topic.alerts.arn}"]
+    "flightdeck-release-check.timer"   = ["[Unit]", "Description=Weekly Authentik release check", "[Timer]", "OnCalendar=Mon *-*-* 15:00:00 UTC", "Persistent=true", "[Install]", "WantedBy=timers.target"]
+    "flightdeck-update.timer"          = ["[Unit]", "Description=Nightly flightdeck image updates", "[Timer]", "OnCalendar=*-*-* 10:00:00 UTC", "Persistent=true", "[Install]", "WantedBy=timers.target"]
   }
 
   host_install = join("\n", concat(
@@ -24,7 +26,7 @@ locals {
       "/usr/local/bin/flightdeck-provision ${aws_ebs_volume.flightdeck_data.id}",
       "install -d -o ubuntu -g ubuntu /opt/flightdeck",
       "systemctl daemon-reload",
-      "systemctl enable --now flightdeck-backup.timer flightdeck-update.timer",
+      "systemctl enable --now flightdeck-backup.timer flightdeck-update.timer flightdeck-release-check.timer",
     ],
   ))
 }

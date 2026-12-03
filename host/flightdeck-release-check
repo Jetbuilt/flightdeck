@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+topic="$1"
+pinned="$(sed -n 's#^ *image: ghcr.io/goauthentik/server:\([0-9.]*\)$#\1#p' /opt/flightdeck/authentik/compose.yml)"
+test -n "$pinned"
+latest="$(curl -fsS https://api.github.com/repos/goauthentik/authentik/releases/latest \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"].removeprefix("version/"))')"
+latest_minor="$(cut -d. -f1-2 <<< "$latest")"
+
+if [ "$latest_minor" != "$pinned" ]; then
+  aws sns publish --topic-arn "$topic" --subject "flightdeck: Authentik $latest is available" \
+    --message "Authentik is pinned to $pinned in authentik/compose.yml. $latest is out: https://docs.goauthentik.io/releases/$latest_minor
+Check its breaking changes, snapshot the authentik RDS database, bump the tag, and run bin/tower authentik up -d." > /dev/null
+fi
