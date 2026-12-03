@@ -18,6 +18,7 @@ x-authentik: &authentik
     AUTHENTIK_EMAIL__PASSWORD: ${SMTP_PASSWORD:?}
     AUTHENTIK_EMAIL__FROM: Jetbuilt <no-reply@id.jetbuilt.com>
     FLEET_SCIM_TOKEN: ${FLEET_SCIM_TOKEN:?}
+    IRU_SCIM_TOKEN: ${IRU_SCIM_TOKEN:?}
   volumes:
     - data:/data
     - ./blueprints:/blueprints/jetbuilt:ro

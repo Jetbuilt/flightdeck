@@ -1,0 +1,26 @@
+version: 1
+metadata:
+  name: Iru SCIM
+entries:
+  - model: authentik_providers_scim.scimprovider
+    id: provider
+    identifiers:
+      name: Iru SCIM
+    attrs:
+      url: https://jetbuilt.api.kandji.io/api/v1/scim
+      token: !Env IRU_SCIM_TOKEN
+      exclude_users_service_account: true
+      group_filters:
+        - !Find [authentik_core.group, [name, Staff]]
+      property_mappings:
+        - !Find [authentik_providers_scim.scimmapping, [managed, goauthentik.io/providers/scim/user]]
+        - !Find [authentik_providers_scim.scimmapping, [name, "Jetbuilt SCIM: userName is email"]]
+      property_mappings_group:
+        - !Find [authentik_providers_scim.scimmapping, [managed, goauthentik.io/providers/scim/group]]
+
+  - model: authentik_core.application
+    identifiers:
+      slug: iru
+    attrs:
+      backchannel_providers:
+        - !KeyOf provider
