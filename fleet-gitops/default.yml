@@ -8,7 +8,7 @@ org_settings:
     idp_name: Jetbuilt
     entity_id: https://fleet.jetbuilt.com
     metadata_url: https://id.jetbuilt.com/api/v3/providers/saml/2/metadata/?download
-    enable_sso_idp_login: false
+    enable_sso_idp_login: true
     enable_jit_provisioning: false
   features:
     enable_host_users: true
