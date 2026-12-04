@@ -246,6 +246,21 @@ entries:
       stage: !KeyOf details
       order: 10
 
+  - model: authentik_policies_expression.expressionpolicy
+    id: invitation-groups
+    identifiers:
+      name: jetbuilt-invitation-groups
+    attrs:
+      expression: |
+        from authentik.core.models import Group
+        plan = request.context.get("flow_plan")
+        invitation = plan.context.get("invitation") if plan else None
+        names = (invitation.fixed_data or {}).get("groups", []) if invitation else []
+        if names and request.user.pk:
+            for group in Group.objects.filter(name__in=names):
+                group.users.add(request.user)
+        return True
+
   - model: authentik_flows.flowstagebinding
     identifiers:
       target: !KeyOf invitation-flow
@@ -259,10 +274,20 @@ entries:
       order: 30
 
   - model: authentik_flows.flowstagebinding
+    id: login-binding
     identifiers:
       target: !KeyOf invitation-flow
       stage: !KeyOf login
       order: 100
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf login-binding
+      policy: !KeyOf invitation-groups
+      order: 0
 
   - model: authentik_brands.brand
     identifiers:
