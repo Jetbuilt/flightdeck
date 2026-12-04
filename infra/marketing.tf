@@ -158,13 +158,27 @@ resource "cloudflare_zero_trust_access_application" "wordpress_public" {
   }
 }
 
+resource "cloudflare_zero_trust_access_policy" "authentik_staff" {
+  account_id = local.cloudflare_account_id
+  name       = "Authentik staff"
+  decision   = "allow"
+
+  include {
+    saml {
+      identity_provider_id = cloudflare_zero_trust_access_identity_provider.authentik.id
+      attribute_name       = "http://schemas.xmlsoap.org/claims/Group"
+      attribute_value      = "Staff"
+    }
+  }
+}
+
 resource "cloudflare_zero_trust_access_application" "wordpress_staging" {
   account_id                = local.cloudflare_account_id
   name                      = "WordPress staging"
   domain                    = "wp-staging.jetbuilt.com"
   type                      = "self_hosted"
   session_duration          = "24h"
-  allowed_idps              = [local.cloudflare_github_idp_id]
+  allowed_idps              = [cloudflare_zero_trust_access_identity_provider.authentik.id]
   auto_redirect_to_identity = true
-  policies                  = [cloudflare_zero_trust_access_policy.wordpress_staff.id]
+  policies                  = [cloudflare_zero_trust_access_policy.authentik_staff.id]
 }
