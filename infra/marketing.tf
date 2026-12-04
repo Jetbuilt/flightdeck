@@ -157,3 +157,14 @@ resource "cloudflare_zero_trust_access_application" "wordpress_public" {
     }
   }
 }
+
+resource "cloudflare_zero_trust_access_application" "wordpress_staging" {
+  account_id                = local.cloudflare_account_id
+  name                      = "WordPress staging"
+  domain                    = "wp-staging.jetbuilt.com"
+  type                      = "self_hosted"
+  session_duration          = "24h"
+  allowed_idps              = [local.cloudflare_github_idp_id]
+  auto_redirect_to_identity = true
+  policies                  = [cloudflare_zero_trust_access_policy.wordpress_staff.id]
+}
