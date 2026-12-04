@@ -64,12 +64,27 @@ entries:
       stage: !Find [authentik_stages_password.passwordstage, [name, default-authentication-password]]
       re_evaluate_policies: true
 
+  - model: authentik_policies_expression.expressionpolicy
+    id: password-without-passkey
+    identifiers:
+      name: jetbuilt-password-only-without-passkey
+    attrs:
+      expression: |
+        from authentik.stages.authenticator_webauthn.models import WebAuthnDevice
+        flow_plan = request.context.get("flow_plan")
+        if not flow_plan:
+            return True
+        user = flow_plan.context.get("pending_user")
+        if hasattr(user, "backend"):
+            return False
+        return not (user and user.pk and WebAuthnDevice.objects.filter(user=user, confirmed=True).exists())
+
   - model: authentik_policies.policybinding
     identifiers:
       target: !KeyOf authentication-20
       order: 10
     attrs:
-      policy: !Find [authentik_policies_expression.expressionpolicy, [name, default-authentication-flow-password-stage]]
+      policy: !KeyOf password-without-passkey
       timeout: 30
 
   - model: authentik_flows.flowstagebinding
