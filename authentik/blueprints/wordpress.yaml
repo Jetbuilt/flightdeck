@@ -18,6 +18,7 @@ entries:
       name: WordPress
     attrs:
       client_type: confidential
+      grant_types: [authorization_code, refresh_token]
       client_id: jetbuilt-wordpress
       client_secret: !Env WORDPRESS_OIDC_CLIENT_SECRET
       redirect_uris:
@@ -52,6 +53,7 @@ entries:
       name: WordPress staging
     attrs:
       client_type: confidential
+      grant_types: [authorization_code, refresh_token]
       client_id: jetbuilt-wordpress-staging
       client_secret: !Env WORDPRESS_STAGING_OIDC_CLIENT_SECRET
       redirect_uris:
